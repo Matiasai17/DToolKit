@@ -11,6 +11,7 @@ Herramientas actuales:
 | 1 | **Captura de pantalla** | Oscurece la pantalla, seleccionás un área, la copia al portapapeles y la guarda como PNG. |
 | 2 | **Lector de QR y códigos de barras** | Seleccionás un área de la pantalla (o cargás una imagen) y te muestra el contenido con botones Copiar y Abrir. |
 | 3 | **Traductor** | Copiás un texto, apretás `3` y aparece traducido: español ↔ inglés, y chino → español o inglés. Usa Google Translate o DeepL. |
+| 4 | **Cola de impresión** | Qué se está imprimiendo en cada impresora, con páginas, hojas y estado. Cancelar trabajos, y un historial de las últimas 24 h con **Repetir impresión**. |
 
 ---
 
@@ -31,7 +32,7 @@ MToolBar hacia afuera para que quede siempre visible.
   (se cambia con `POSICION_BARRA` en `tema.py`).
 - **`Ctrl + Shift + Espacio`** → lo mismo, sin tocar el mouse (se puede cambiar en Ajustes).
 - **`Esc` o click afuera** → la barra se cierra.
-- **Teclas `1`, `2` y `3`** mientras la barra está abierta → activan cada herramienta.
+- **Teclas `1` a `4`** mientras la barra está abierta → activan cada herramienta.
 - **Click derecho en un botón** → acciones extra de esa herramienta (por ejemplo
   "Leer desde una imagen..." o "Capturar el monitor completo").
 - **Click derecho en el ícono de la bandeja** → menú con todo, Ajustes y Salir.
@@ -103,6 +104,68 @@ cifrar en el registro de Windows de tu usuario (`HKEY_CURRENT_USER\Software\MToo
 
 ---
 
+### La cola de impresión
+
+Apretá **`4`** en la barra (o el botón de la impresora) y aparece encima de la
+barra, como un menú, la lista de tus impresoras:
+
+- Al lado de cada impresora, su **estado** si hay algo para avisar: *Tóner
+  bajo*, *Sin papel*, *Atasco de papel*, *Sin conexión*... Los que frenan la
+  impresión salen en rojo.
+- Debajo, cada **trabajo en cola**: el documento, quién lo mandó, a qué hora,
+  cuántas páginas y cuántas hojas, y su estado (*Imprimiendo*, *En pausa*,
+  *Error*...).
+- **Cancelar**: el primer click lo pone en rojo y pregunta *¿Seguro?*; el
+  segundo lo cancela. Si no confirmás en 3 segundos, vuelve a la normalidad.
+  Así no se cancela nada por error.
+- **Ver en Windows** abre la cola clásica de Windows de esa impresora, por si
+  necesitás algo más (pausar, reiniciar un trabajo).
+
+La lista se actualiza **al instante**: Windows le avisa a la app cada vez que
+un trabajo entra, avanza o sale de la cola. Esto importa con impresoras de
+red, porque Windows les pasa el documento en menos de un segundo y después la
+impresora sigue imprimiendo desde su propia memoria (que Windows ya no ve). Por
+las dudas, igual se revisa cada 2,5 segundos (`F5` para forzarlo). Cerrada, la
+ventana no consume nada.
+
+#### Historial y "Repetir impresión"
+
+Windows, por defecto, **borra cada documento apenas termina de imprimirlo**, así
+que no queda nada para reimprimir. Para tener historial hay que activar en la
+impresora la opción *Conservar documentos impresos*:
+
+1. En la cola, al lado de la impresora, apretá **Activar historial**. Se aplica
+   con tus permisos, sin avisos de Windows, en las impresoras que instalaste vos
+   (en esta PC: la Lexmark y Of Diseño COLOR). Si una impresora la administra
+   otra cuenta, la app te lo dice y hay que pedírselo a sistemas.
+2. Desde ahí, todo lo que imprimas en esa impresora aparece en la sección
+   **Historial** de la ventana.
+3. **Repetir** (con confirmación, para no gastar papel por un click de más)
+   vuelve a imprimir **exactamente lo mismo**, con las mismas copias y doble faz.
+   No hace falta tener el archivo original.
+4. **Quitar** lo borra del historial.
+
+Los documentos guardados ocupan lugar en el disco, así que **se borran solos
+pasadas 24 horas**, aunque la ventana esté cerrada (la app lo revisa al arrancar
+y después cada hora). Para cambiar ese tiempo, editá `HORAS_HISTORIAL` en
+[`mtoolbar/nucleo/impresoras.py`](mtoolbar/nucleo/impresoras.py).
+
+Para **desactivar** el historial de una impresora: Configuración de Windows →
+Impresoras → la impresora → Propiedades de impresora → Opciones avanzadas →
+destildar *Conservar documentos impresos*.
+
+Dos aclaraciones:
+
+- **Las hojas son una estimación**: páginas ÷ 2 si es doble faz, × copias.
+  Mientras Windows prepara el documento todavía no sabe cuántas páginas tiene,
+  y muestra *contando páginas...*. Algunos drivers no informan copias o doble
+  faz, y ahí la cuenta puede quedar corta.
+- **Podés cancelar tus propios trabajos.** Los de otras personas en una
+  impresora compartida necesitan permisos de administrador; si lo intentás, la
+  ventana te lo avisa.
+
+---
+
 ## 2. Cómo cambiar el diseño
 
 Todo lo visual está en **un solo archivo**: [`mtoolbar/tema.py`](mtoolbar/tema.py).
@@ -128,6 +191,9 @@ transparencia en hexadecimal (`00` = invisible, `80` ≈ 50%, `FF` = opaco).
 | `MARGEN_PANTALLA_X` / `MARGEN_PANTALLA_Y` | Distancia a los bordes de la pantalla. La barra de tareas ya se descuenta sola. |
 | `FUENTE` / `TAMANO_TEXTO` | Tipografía de toda la app (cualquier fuente instalada). |
 | `COLOR_OSCURECER` | Cuánto se oscurece la pantalla al seleccionar un área. |
+| `COLOR_ALERTA` | Rojo de las alertas y del botón *¿Seguro?* de la cola de impresión. |
+| `COLOR_FONDO_TARJETA` / `RADIO_TARJETA` | Las tarjetas de cada trabajo en la cola de impresión. |
+| `REFRESCO_COLA_MS` | Cada cuánto se actualiza la cola de impresión (en milisegundos). |
 | `MOSTRAR_GUIAS` / `MOSTRAR_MEDIDAS` | La cruz que sigue al mouse y el cartelito de "800 x 600". |
 | `DURACION_AVISO_MS` | Cuánto queda en pantalla el aviso "Copiado". |
 
@@ -147,7 +213,7 @@ Dos cosas a tener en cuenta:
 - Conviene usar **trazos** (`stroke`) de 1.5–2 px en un `viewBox="0 0 24 24"`,
   como los actuales, para que todos se vean parejos.
 
-Archivos: `captura.svg`, `codigos.svg`, `traducir.svg`, `ajustes.svg`, `imagen.svg` y `app.svg`
+Archivos: `captura.svg`, `codigos.svg`, `traducir.svg`, `impresora.svg`, `ajustes.svg`, `imagen.svg` y `app.svg`
 (este último es el de la bandeja y, con fondo, el del `.exe`).
 
 ---
@@ -236,13 +302,14 @@ resultado también queda en `dist\autoprueba.txt`:
 ```
 [OK]    Qt: PySide6 6.12.0, plataforma 'windows', 2 monitor(es)
 [OK]    Iconos SVG: captura.svg -> 20x20 px
-[OK]    Barra de herramientas: 3 herramientas, barra de 181x52 px
+[OK]    Barra de herramientas: 4 herramientas, barra de 223x52 px
 [OK]    Lector de codigos: QRCode, EAN13, Code128
 [OK]    Captura de pantalla: recorte de 120x80 px
 [OK]    Portapapeles: escribe y lee
 [OK]    Atajo global: Ctrl+Alt+F9 registrado y liberado
 [OK]    Traductor (local): respuestas de Google y DeepL, es->en, en->es, zh->es
 [OK]    Traductor (internet): 'Hola, buenos dias' -> 'Hello good morning' (Google)
+[OK]    Cola de impresion: 4 impresora(s), 0 en cola, historial en 0, avisos instantaneos OK
 [OK]    Bandeja del sistema: disponible
 TODO OK
 ```
@@ -306,10 +373,12 @@ QR-Bar/
 │   │   ├── aviso.py           el avisito "Copiado"
 │   │   ├── iconos.py          carga los SVG y los pinta con el color del tema
 │   │   ├── traduccion.py      motores del traductor (Google y DeepL)
+│   │   ├── impresoras.py      cola de impresión de Windows: leer, cancelar, repetir
+│   │   ├── registro.py        anota los errores en registro.log
 │   │   ├── atajo.py           el atajo de teclado global
 │   │   └── inicio_windows.py  iniciar con Windows
 │   ├── herramientas/          ★ una herramienta por archivo
-│   ├── ventanas/              ventanas de resultado, traductor y ajustes
+│   ├── ventanas/              ventanas de resultado, traductor, cola y ajustes
 │   └── recursos/iconos/       ★ los SVG
 └── utiles/generar_ico.py      genera el ícono del .exe desde app.svg
 ```
@@ -340,5 +409,6 @@ app y borrá esa clave con `regedit`.
 | El atajo `Ctrl+Shift+Espacio` no hace nada | Otro programa lo tiene tomado. Cambialo en Ajustes: si la combinación no se pudo registrar, te lo avisa ahí mismo. |
 | "No se encontró ningún código" | Seleccioná un poco más de margen alrededor del código, o agrandá la imagen en pantalla antes de leerla. Los códigos muy chicos o muy borrosos no se leen. |
 | La barra no aparece | Fijate que el ícono esté en la bandeja. Si no está, la app no se está ejecutando: corré `run.bat`. |
-| Quiero ver los errores | Ejecutá `.venv\Scripts\python ejecutar.py` desde una consola en la carpeta del proyecto: ahí se ven los mensajes (`run.bat` usa `pythonw.exe`, que los esconde). |
+| Quiero ver los errores | Los errores inesperados quedan anotados en `%LOCALAPPDATA%\MToolBar\registro.log` (pegá esa ruta en el Explorador de archivos). También podés ejecutar `.venv\Scripts\python ejecutar.py` desde una consola para verlos en vivo. |
+| Imprimí y no aparece en la cola | Con impresoras de red el trabajo pasa por Windows en menos de un segundo; después imprime la impresora desde su memoria. Activá el historial: ahí queda registrado todo lo que se imprimió. |
 | Doble click en `run.bat` y "no pasa nada" | Si la app ya estaba corriendo, la segunda copia se cierra sola para no dejar dos íconos en la bandeja. Usá el ícono que ya está. |

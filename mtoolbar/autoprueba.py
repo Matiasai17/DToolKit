@@ -175,7 +175,26 @@ def correr(destino: Path | None = None) -> int:
         return f"'Hola, buenos dias' -> {r.texto!r} ({r.motor})"
     revisar("Traductor (internet)", _traductor_red)
 
-    # 10) La bandeja del sistema esta disponible
+    # 10) Cola de impresion: el spooler de Windows responde
+    def _impresoras() -> str:
+        from .nucleo import impresoras as imp
+
+        colas = imp.leer_colas()
+        en_cola = sum(len(i.en_cola) for i in colas)
+        con_historial = [i.nombre for i in colas if i.conserva]
+        con_error = [i.nombre for i in colas if i.error]
+        # El vigia (avisos instantaneos del spooler) tiene que poder arrancar y parar.
+        vigia = imp.Vigia(lambda: None)
+        vigia.iniciar()
+        vigia.detener()
+        detalle = (f"{len(colas)} impresora(s), {en_cola} en cola, "
+                   f"historial en {len(con_historial)}, avisos instantaneos OK")
+        if con_error:
+            detalle += f" (sin acceso a: {', '.join(con_error)})"
+        return detalle
+    revisar("Cola de impresion", _impresoras)
+
+    # 11) La bandeja del sistema esta disponible
     def _bandeja() -> str:
         from PySide6.QtWidgets import QSystemTrayIcon
         if not QSystemTrayIcon.isSystemTrayAvailable():

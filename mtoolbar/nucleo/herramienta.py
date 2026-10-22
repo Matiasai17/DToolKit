@@ -51,6 +51,12 @@ class Herramienta:
     def acciones_extra(self, ctx) -> list:    # noqa: ANN001
         return []
 
+    # Opcional: se llama UNA vez cuando arranca la app, para herramientas que
+    # necesitan hacer algo en segundo plano aunque nadie las abra (por ejemplo,
+    # limpiar archivos viejos). Que sea liviano: corre en cada inicio.
+    def al_iniciar(self, ctx) -> None:        # noqa: ANN001
+        pass
+
 
 # Lista de clases registradas, en el orden en que se importaron.
 REGISTRO: list[type[Herramienta]] = []

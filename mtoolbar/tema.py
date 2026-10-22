@@ -33,6 +33,10 @@ COLOR_FONDO_AVISO = "#F2202124"
 COLOR_TEXTO_AVISO = "#FFFFFF"
 # Overlay de seleccion de area: oscurecido de la pantalla congelada.
 COLOR_OSCURECER = "#59000000"   # 59 = 35% de negro
+# Alertas: impresora sin papel, trabajo con error, boton "Cancelar".
+COLOR_ALERTA = "#F28B82"
+# Fondo de cada fila / tarjeta en listas (por ejemplo, la cola de impresion).
+COLOR_FONDO_TARJETA = "#12FFFFFF"
 
 # ---------------------------------------------------------------------------
 # TIPOGRAFIA
@@ -70,6 +74,9 @@ COLOR_SEPARADOR = "#26FFFFFF"
 # ---------------------------------------------------------------------------
 RADIO_VENTANA = 12
 PADDING_VENTANA = 16
+RADIO_TARJETA = 8
+# Cada cuanto se actualiza la cola de impresion mientras esta abierta (ms).
+REFRESCO_COLA_MS = 2500
 RADIO_AVISO = 8
 PADDING_AVISO_H = 14
 PADDING_AVISO_V = 9
@@ -136,6 +143,77 @@ def _qss_ventana() -> str:
         font-weight: 600;
     }}
     QPushButton#principal:hover {{ background-color: {COLOR_ICONO_HOVER}; }}
+    QFrame#tarjeta {{
+        background-color: {COLOR_FONDO_TARJETA};
+        border-radius: {RADIO_TARJETA}px;
+    }}
+    QLabel#chip, QLabel#chipAlerta {{
+        border-radius: 9px;
+        padding: 1px 9px;
+        font-size: {TAMANO_TEXTO_CHICO}pt;
+        background-color: {COLOR_BOTON_HOVER};
+    }}
+    QLabel#chipAlerta {{
+        background-color: transparent;
+        border: 1px solid {COLOR_ALERTA};
+        color: {COLOR_ALERTA};
+    }}
+    QLabel#alerta {{
+        color: {COLOR_ALERTA};
+        font-size: {TAMANO_TEXTO_CHICO}pt;
+    }}
+    QLabel#vacio {{
+        color: {COLOR_TEXTO_SUAVE};
+        font-size: {TAMANO_TEXTO_TITULO}pt;
+        padding: 10px 0;
+    }}
+    QPushButton#cancelar {{
+        background-color: transparent;
+        border: 1px solid {COLOR_BORDE_BARRA};
+        padding: 4px 12px;
+        font-size: {TAMANO_TEXTO_CHICO}pt;
+    }}
+    QPushButton#cancelar:hover {{
+        border-color: {COLOR_ALERTA};
+        color: {COLOR_ALERTA};
+    }}
+    QPushButton#cancelar[confirmar="true"] {{
+        background-color: {COLOR_ALERTA};
+        border-color: {COLOR_ALERTA};
+        color: #2B0B08;
+        font-weight: 600;
+    }}
+    QPushButton#repetir {{
+        background-color: transparent;
+        border: 1px solid {COLOR_ACENTO};
+        color: {COLOR_ACENTO};
+        padding: 4px 12px;
+        font-size: {TAMANO_TEXTO_CHICO}pt;
+    }}
+    QPushButton#repetir:hover {{ background-color: {COLOR_BOTON_HOVER}; }}
+    QPushButton#repetir[confirmar="true"] {{
+        background-color: {COLOR_ACENTO};
+        color: #0B1A2B;
+        font-weight: 600;
+    }}
+    QPushButton#enlace {{
+        background-color: transparent;
+        color: {COLOR_TEXTO_SUAVE};
+        padding: 2px 6px;
+        font-size: {TAMANO_TEXTO_CHICO}pt;
+    }}
+    QPushButton#enlace:hover {{ color: {COLOR_ACENTO}; }}
+    QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
+    QScrollBar:vertical {{
+        background: transparent; width: 8px; margin: 2px;
+    }}
+    QScrollBar::handle:vertical {{
+        background: {COLOR_BOTON_ACTIVO}; border-radius: 3px; min-height: 24px;
+    }}
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+    QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+        height: 0; background: transparent;
+    }}
     QPushButton#idioma {{
         background-color: transparent;
         border: 1px solid {COLOR_BORDE_BARRA};

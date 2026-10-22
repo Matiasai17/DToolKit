@@ -61,6 +61,15 @@ class Aplicacion:
         self.atajo = AtajoGlobal(self.mostrar_barra)
         self.aplicar_atajo()
 
+        # Tareas de fondo de cada herramienta (si las tiene).
+        from .nucleo import registro
+        from .nucleo.herramienta import herramientas_ordenadas
+        for herramienta in herramientas_ordenadas():
+            try:
+                herramienta.al_iniciar(self.ctx)
+            except Exception:  # noqa: BLE001
+                registro.anotar_excepcion(f"Fallo al_iniciar de '{herramienta.id}'")
+
         # Mantiene el registro de inicio de Windows en sintonia con la
         # preferencia (por ejemplo si se movio el .exe de carpeta).
         if self.config.inicio_con_windows and not inicio_windows.esta_activo():
@@ -130,6 +139,9 @@ def _ya_esta_abierta() -> QSharedMemory | None:
 
 
 def main() -> int:
+    from .nucleo import registro
+
+    registro.instalar()
     testigo = _ya_esta_abierta()
     if testigo is None:
         # Ya hay una copia andando: no hace falta avisar nada.
