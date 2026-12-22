@@ -30,13 +30,13 @@ def _etiqueta_contenido(texto: str) -> str:
     if _es_enlace(t):
         return "Enlace"
     if t.lower().startswith("mailto:"):
-        return "Correo electronico"
+        return "Correo electrónico"
     if t.upper().startswith("WIFI:"):
         return "Red Wi-Fi"
     if t.upper().startswith("BEGIN:VCARD"):
         return "Contacto"
     if t.isdigit():
-        return "Numero"
+        return "Número"
     return "Texto"
 
 
@@ -75,7 +75,7 @@ class VentanaResultado(QWidget):
 
         detalle = nombre_formato(principal)
         if len(resultados) > 1:
-            detalle += f"   -   se encontraron {len(resultados)} codigos"
+            detalle += f"   -   se encontraron {len(resultados)} códigos"
         sub = QLabel(detalle, panel)
         sub.setObjectName("suave")
         caja.addWidget(sub)

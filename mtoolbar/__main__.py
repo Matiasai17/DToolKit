@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from . import APP_NOMBRE, tema
 from .config import Config
-from .nucleo import inicio_windows
+from .nucleo import inicio_windows, instancia
 from .nucleo.atajo import AtajoGlobal
 from .nucleo.bandeja import Bandeja
 from .nucleo.barra import Barra
@@ -50,8 +50,8 @@ class Aplicacion:
         if not QSystemTrayIcon.isSystemTrayAvailable():
             QMessageBox.critical(
                 None, APP_NOMBRE,
-                "Windows no esta mostrando la bandeja del sistema, asi que la app "
-                "no tendria donde vivir."
+                "Windows no está mostrando la bandeja del sistema, así que la app "
+                "no tendría dónde vivir."
             )
             raise SystemExit(1)
 
@@ -59,21 +59,27 @@ class Aplicacion:
         self.bandeja.show()
 
         self.atajo = AtajoGlobal(self.mostrar_barra)
-        self.aplicar_atajo()
+        atajo_ok = self.aplicar_atajo()
 
-        # Tareas de fondo de cada herramienta (si las tiene).
-        from .nucleo import registro
-        from .nucleo.herramienta import herramientas_ordenadas
-        for herramienta in herramientas_ordenadas():
-            try:
-                herramienta.al_iniciar(self.ctx)
-            except Exception:  # noqa: BLE001
-                registro.anotar_excepcion(f"Fallo al_iniciar de '{herramienta.id}'")
+        # Si alguien abre la app de nuevo (desde el menu Inicio, por ejemplo),
+        # la segunda copia se cierra y le pide a esta que muestre la barra.
+        self.barra.winId()
+        self._oyente = instancia.Oyente(self.mostrar_barra)
+        self.qapp.installNativeEventFilter(self._oyente)
 
-        # Mantiene el registro de inicio de Windows en sintonia con la
-        # preferencia (por ejemplo si se movio el .exe de carpeta).
-        if self.config.inicio_con_windows and not inicio_windows.esta_activo():
-            inicio_windows.activar()
+        inicio_windows.reparar()
+        QTimer.singleShot(400, lambda: self._presentarse(atajo_ok))
+
+    def _presentarse(self, atajo_ok: bool) -> None:
+        """La primera vez muestra la barra; siempre avisa si el atajo no anda."""
+        atajo = self.config.atajo
+        if not atajo_ok:
+            self.ctx.avisar(f"Otro programa usa {atajo}. Elegí otro atajo en Ajustes")
+        if self.config.primera_vez:
+            self.config.primera_vez = False
+            self.mostrar_barra()
+            if atajo_ok and atajo:
+                self.ctx.avisar(f"{APP_NOMBRE} vive al lado del reloj. Se abre con {atajo}")
 
     # ------------------------------------------------------------------- barra
     def mostrar_barra(self) -> None:
@@ -144,7 +150,8 @@ def main() -> int:
     registro.instalar()
     testigo = _ya_esta_abierta()
     if testigo is None:
-        # Ya hay una copia andando: no hace falta avisar nada.
+        # Ya hay una copia andando: que muestre su barra.
+        instancia.despertar()
         return 0
     app = Aplicacion(sys.argv)
     app.testigo = testigo

@@ -21,7 +21,7 @@ from ..ventanas.resultado import VentanaResultado
 
 # Nombres lindos para mostrar en la ventana de resultado.
 NOMBRES_FORMATO = {
-    "QRCode": "Codigo QR",
+    "QRCode": "Código QR",
     "MicroQRCode": "Micro QR",
     "RMQRCode": "rMQR",
     "DataMatrix": "DataMatrix",
@@ -69,7 +69,7 @@ def nombre_formato(resultado) -> str:  # noqa: ANN001
 @registrar
 class LectorCodigos(Herramienta):
     id = "codigos"
-    nombre = "Leer QR / codigo de barras"
+    nombre = "Leer QR / código de barras"
     icono = "codigos.svg"
     atajo_local = "2"
     orden = 20
@@ -85,13 +85,13 @@ class LectorCodigos(Herramienta):
 
     # ------------------------------------------------------------------ interno
     def _desde_archivo(self, ctx) -> None:  # noqa: ANN001
-        imagen = ctx.abrir_archivo_imagen("Elegir una imagen con el codigo")
+        imagen = ctx.abrir_archivo_imagen("Elegir una imagen con el código")
         if imagen is not None:
             self._mostrar(ctx, imagen)
 
     def _mostrar(self, ctx, imagen: QImage) -> None:  # noqa: ANN001
         resultados = _decodificar(imagen)
         if not resultados:
-            ctx.avisar("No se encontro ningun codigo")
+            ctx.avisar("No se encontró ningún código")
             return
         VentanaResultado.abrir(ctx, resultados)

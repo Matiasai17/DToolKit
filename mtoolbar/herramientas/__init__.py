@@ -11,5 +11,6 @@ La barra se arma sola con lo que encuentre registrado.
 
 from . import captura     # noqa: F401
 from . import codigos     # noqa: F401
-from . import traductor   # noqa: F401
-from . import impresion   # noqa: F401
+from . import texto       # noqa: F401
+from . import anotar      # noqa: F401
+from . import regla       # noqa: F401

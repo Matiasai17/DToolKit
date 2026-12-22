@@ -44,12 +44,13 @@ class Contexto:
     def copiar_imagen(self, pixmap: QPixmap) -> None:
         QGuiApplication.clipboard().setPixmap(pixmap)
 
+    def imagen_del_portapapeles(self) -> QImage | None:
+        """La imagen copiada, o None si lo copiado no es una imagen."""
+        imagen = QGuiApplication.clipboard().image()
+        return None if imagen.isNull() else imagen
+
     def copiar_texto(self, texto: str) -> None:
         QGuiApplication.clipboard().setText(texto)
-
-    def leer_texto(self) -> str:
-        """El texto que hay en el portapapeles ("" si hay una imagen o nada)."""
-        return QGuiApplication.clipboard().text()
 
     # -------------------------------------------------------------------- avisos
     def avisar(self, texto: str) -> None:
@@ -73,7 +74,7 @@ class Contexto:
 
         ruta, _ = QFileDialog.getOpenFileName(
             None, titulo, str(Path.home()),
-            "Imagenes (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff);;Todos los archivos (*)",
+            "Imágenes (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff);;Todos los archivos (*)",
         )
         if not ruta:
             return None

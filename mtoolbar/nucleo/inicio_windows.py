@@ -67,6 +67,21 @@ def desactivar() -> bool:
         return False
 
 
+def reparar() -> None:
+    """
+    Si la entrada de inicio apunta a un archivo que ya no existe (se movio el
+    .exe portable, se borro la version anterior), la actualiza a esta copia.
+    """
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CLAVE) as clave:
+            actual, _ = winreg.QueryValueEx(clave, APP_NOMBRE)
+    except OSError:
+        return                      # no arranca con Windows: nada que reparar
+    rutas = [r for r in str(actual).split('"') if r.strip()]
+    if not all(Path(r).exists() for r in rutas):
+        activar()
+
+
 def aplicar(activado: bool) -> bool:
     """Sincroniza el registro con la preferencia del usuario."""
     return activar() if activado else desactivar()

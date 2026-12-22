@@ -60,26 +60,14 @@ class Config(QObject):
         self._s.setValue("atajo", valor)
         self.cambio.emit()
 
-    # --- arrancar junto con Windows ---------------------------------------
+    # --- la primera vez que se abre, la app se presenta sola --------------
     @property
-    def inicio_con_windows(self) -> bool:
-        return self._s.value("inicio_con_windows", False, bool)
+    def primera_vez(self) -> bool:
+        return self._s.value("primera_vez", True, bool)
 
-    @inicio_con_windows.setter
-    def inicio_con_windows(self, valor: bool) -> None:
-        self._s.setValue("inicio_con_windows", bool(valor))
-        self.cambio.emit()
-
-    # --- clave de DeepL para el traductor (vacia = se usa Google) ----------
-    # Queda guardada tal cual en el registro de Windows del usuario.
-    @property
-    def deepl_clave(self) -> str:
-        return self._s.value("deepl_clave", "", str)
-
-    @deepl_clave.setter
-    def deepl_clave(self, valor: str) -> None:
-        self._s.setValue("deepl_clave", valor.strip())
-        self.cambio.emit()
+    @primera_vez.setter
+    def primera_vez(self, valor: bool) -> None:
+        self._s.setValue("primera_vez", bool(valor))
 
     def asegurar_carpeta(self) -> Path:
         """Crea la carpeta de guardado si no existe y devuelve su ruta."""

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import APP_NOMBRE, APP_VERSION, tema
+from ..nucleo import inicio_windows
 
 
 class VentanaAjustes(QWidget):
@@ -56,7 +57,7 @@ class VentanaAjustes(QWidget):
         fila.addWidget(elegir)
         caja.addLayout(fila)
 
-        self._guardar = QCheckBox("Guardar la captura como PNG automaticamente", panel)
+        self._guardar = QCheckBox("Guardar la captura como PNG automáticamente", panel)
         self._guardar.setChecked(self._config.guardar_automatico)
         self._guardar.toggled.connect(self._cambio_guardado)
         caja.addWidget(self._guardar)
@@ -74,28 +75,15 @@ class VentanaAjustes(QWidget):
         self._estado_atajo.setObjectName("suave")
         caja.addWidget(self._estado_atajo)
 
-        # --- traductor -----------------------------------------------------
-        caja.addWidget(self._etiqueta(
-            "Traductor: clave de DeepL (opcional, gratis en deepl.com/pro-api)", panel))
-        self._clave = QLineEdit(self._config.deepl_clave, panel)
-        self._clave.setEchoMode(QLineEdit.Password)
-        self._clave.setPlaceholderText("Vacio = se usa Google Translate")
-        self._clave.editingFinished.connect(self._cambio_clave)
-        caja.addWidget(self._clave)
-        self._estado_clave = QLabel("", panel)
-        self._estado_clave.setObjectName("suave")
-        caja.addWidget(self._estado_clave)
-        self._mostrar_estado_clave()
-
         # --- inicio con Windows --------------------------------------------
         self._inicio = QCheckBox("Iniciar con Windows", panel)
-        self._inicio.setChecked(self._config.inicio_con_windows)
+        self._inicio.setChecked(inicio_windows.esta_activo())
         self._inicio.toggled.connect(self._cambio_inicio)
         caja.addWidget(self._inicio)
 
         # --- pie -----------------------------------------------------------
         pie = QHBoxLayout()
-        version = QLabel(f"version {APP_VERSION}", panel)
+        version = QLabel(f"versión {APP_VERSION}", panel)
         version.setObjectName("suave")
         pie.addWidget(version)
         pie.addStretch(1)
@@ -137,31 +125,15 @@ class VentanaAjustes(QWidget):
             self._estado_atajo.setText(f"Atajo activo: {texto}")
         else:
             self._estado_atajo.setText(
-                "Esa combinacion no se pudo registrar (puede estar usada por otro "
-                "programa). Proba otra, con Ctrl, Alt o Shift."
+                "Esa combinación no se pudo registrar (puede estar usada por otro "
+                "programa). Probá otra, con Ctrl, Alt o Shift."
             )
 
-    def _cambio_clave(self) -> None:
-        self._config.deepl_clave = self._clave.text()
-        self._mostrar_estado_clave()
-
-    def _mostrar_estado_clave(self) -> None:
-        clave = self._config.deepl_clave
-        if not clave:
-            texto = "Sin clave: se usa Google Translate."
-        elif clave.endswith(":fx"):
-            texto = "Clave gratuita cargada: se usa DeepL (y Google si DeepL falla)."
-        else:
-            texto = "Clave cargada: se usa DeepL (y Google si DeepL falla)."
-        self._estado_clave.setText(texto)
-
     def _cambio_inicio(self, valor: bool) -> None:
-        from ..nucleo import inicio_windows
-
-        if inicio_windows.aplicar(valor):
-            self._config.inicio_con_windows = valor
-        else:
+        if not inicio_windows.aplicar(valor):
+            self._inicio.blockSignals(True)
             self._inicio.setChecked(not valor)
+            self._inicio.blockSignals(False)
             self._app.ctx.avisar("No se pudo cambiar el inicio con Windows")
 
     def closeEvent(self, evento) -> None:  # noqa: N802, ANN001

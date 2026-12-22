@@ -19,10 +19,6 @@ import sys
 from pathlib import Path
 
 
-class _Aviso(Exception):
-    """Algo que no depende de la app (por ejemplo, no hay internet): no cuenta como falla."""
-
-
 def correr(destino: Path | None = None) -> int:
     lineas: list[str] = []
     fallos = 0
@@ -32,8 +28,6 @@ def correr(destino: Path | None = None) -> int:
         try:
             detalle = funcion()
             lineas.append(f"[OK]    {nombre}: {detalle}")
-        except _Aviso as aviso:
-            lineas.append(f"[AVISO] {nombre}: {aviso}")
         except Exception as error:  # noqa: BLE001
             fallos += 1
             lineas.append(f"[FALLA] {nombre}: {type(error).__name__}: {error}")
@@ -142,65 +136,68 @@ def correr(destino: Path | None = None) -> int:
         return "Ctrl+Alt+F9 registrado y liberado"
     revisar("Atajo global", _atajo)
 
-    # 8) Traductor sin internet: lectura de respuestas y eleccion de idioma
-    def _traductor_local() -> str:
-        from .nucleo import traduccion as t
-
-        if t._leer_google([[["Hello ", "Hola ", None], ["world", "mundo", None]],
-                           None, "es"]) != ("Hello world", "es"):
-            raise RuntimeError("no se entiende la respuesta de Google")
-        if t._leer_deepl({"translations": [{"detected_source_language": "EN",
-                                            "text": "Hola"}]}) != ("Hola", "en"):
-            raise RuntimeError("no se entiende la respuesta de DeepL")
-        casos = {"Necesito mandar la factura": "en", "I need to send the invoice": "es",
-                 "你好，今天天气很好": t.IDIOMA_DESDE_CHINO}
-        for texto, esperado in casos.items():
-            if t.adivinar_destino(texto) != esperado:
-                raise RuntimeError(f"destino equivocado para {texto!r}")
-        return "respuestas de Google y DeepL, es->en, en->es, zh->" + t.IDIOMA_DESDE_CHINO
-    revisar("Traductor (local)", _traductor_local)
-
-    # 9) Traductor de verdad: un pedido HTTPS a Google. Si falta el modulo ssl
-    # (el empaquetado lo recorto) es FALLA; si no hay internet, solo AVISO.
-    def _traductor_red() -> str:
-        import ssl  # noqa: F401  (si esto falla, el .exe no puede usar HTTPS)
-        from .nucleo import traduccion as t
-
-        try:
-            r = t.traducir("Hola, buenos dias", destino="en")
-        except t.ErrorTraduccion as error:
-            raise _Aviso(f"no se pudo probar en vivo ({error})") from error
-        if not r.texto or r.texto.strip().lower().startswith("hola"):
-            raise RuntimeError(f"la respuesta no parece una traduccion: {r.texto!r}")
-        return f"'Hola, buenos dias' -> {r.texto!r} ({r.motor})"
-    revisar("Traductor (internet)", _traductor_red)
-
-    # 10) Cola de impresion: el spooler de Windows responde
-    def _impresoras() -> str:
-        from .nucleo import impresoras as imp
-
-        colas = imp.leer_colas()
-        en_cola = sum(len(i.en_cola) for i in colas)
-        con_historial = [i.nombre for i in colas if i.conserva]
-        con_error = [i.nombre for i in colas if i.error]
-        # El vigia (avisos instantaneos del spooler) tiene que poder arrancar y parar.
-        vigia = imp.Vigia(lambda: None)
-        vigia.iniciar()
-        vigia.detener()
-        detalle = (f"{len(colas)} impresora(s), {en_cola} en cola, "
-                   f"historial en {len(con_historial)}, avisos instantaneos OK")
-        if con_error:
-            detalle += f" (sin acceso a: {', '.join(con_error)})"
-        return detalle
-    revisar("Cola de impresion", _impresoras)
-
-    # 11) La bandeja del sistema esta disponible
+    # 8) La bandeja del sistema esta disponible
     def _bandeja() -> str:
         from PySide6.QtWidgets import QSystemTrayIcon
         if not QSystemTrayIcon.isSystemTrayAvailable():
             raise RuntimeError("Windows no expone la bandeja del sistema")
         return "disponible"
     revisar("Bandeja del sistema", _bandeja)
+
+    # 9) Leer texto con el motor de Windows
+    def _texto() -> str:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QFont, QImage, QPainter
+        from .nucleo import ocr
+
+        img = QImage(360, 60, QImage.Format_RGB32)
+        img.fill(Qt.white)
+        p = QPainter(img)
+        fuente = QFont("Segoe UI")
+        fuente.setPixelSize(24)
+        p.setFont(fuente)
+        p.drawText(12, 38, "Carcasa superior")
+        p.end()
+        try:
+            leido = ocr.en_texto(ocr.leer(img))
+        except ocr.ErrorOcr as error:     # no es una falla del paquete
+            return f"no disponible en esta PC ({error})"
+        if "Carcasa" not in leido:
+            raise RuntimeError(f"leyo {leido!r}")
+        return leido
+    revisar("Lectura de texto", _texto)
+
+    # 10) El editor dibuja todas las marcas
+    def _editor() -> str:
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QImage
+        from .ventanas.editor import TIPOS, Editor, Marca, dibujar
+
+        img = QImage(200, 120, QImage.Format_RGB32)
+        img.fill(Qt.white)
+        img.setPixelColor(100, 60, Qt.black)
+        for tipo, *_ in TIPOS:
+            copia = img.copy()
+            dibujar(copia, Marca(tipo, QPointF(40, 30), QPointF(150, 90), "#E5342B", 1, "1"), 1.0)
+            if copia == img:
+                raise RuntimeError(f"'{tipo}' no dibujo nada")
+        Editor(None, img)
+        return f"{len(TIPOS)} tipos de marca"
+    revisar("Editor de capturas", _editor)
+
+    # 11) La regla mide bien
+    def _regla() -> str:
+        from PySide6.QtCore import QPointF
+        from .nucleo import pantalla as pant
+        from .ventanas.medidor import Medida, Medidor
+
+        regla = Medidor(None, pant.congelar().pantallas[0])
+        recta = regla._texto(Medida([QPointF(0, 0), QPointF(3, 4)]))
+        giro = regla._texto(Medida([QPointF(0, 0), QPointF(9, 0), QPointF(0, 9)]))
+        if giro != "90,0°":
+            raise RuntimeError(f"un angulo recto dio {giro}")
+        return f"{recta} / {giro}"
+    revisar("Regla de pantalla", _regla)
 
     app.quit()
 

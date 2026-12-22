@@ -14,19 +14,42 @@ Si alguna vez agregas una herramienta que necesite un modulo de Qt nuevo
 (por ejemplo QtMultimedia para la camara), sumalo a MODULOS_QT y a
 BIBLIOTECAS_QT de aca abajo, y corre la autoprueba para confirmar:
 
-    dist\\MToolBar.exe --autoprueba
+    dist\\MToolBar\\MToolBar.exe --autoprueba
+
+Genera las dos versiones de una sola pasada:
+    dist\\MToolBar\\              carpeta que usa el instalador (arranca al instante)
+    dist\\MToolBar-Portable.exe  un solo archivo, sin instalar
 """
 
+import re
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# OPCIONES
-# ---------------------------------------------------------------------------
-# True  = un unico archivo .exe (portable, arranca 1-2 s mas lento).
-# False = una carpeta dist\\MToolBar\\ (arranca al instante).
-UN_SOLO_ARCHIVO = True
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo,
+    VarStruct, VSVersionInfo,
+)
 
 RAIZ = Path(SPECPATH)  # noqa: F821  (SPECPATH lo define PyInstaller)
+
+# La version sale de mtoolbar/__init__.py: es el unico lugar donde se cambia.
+VERSION = re.search(r'APP_VERSION = "([\d.]+)"',
+                    (RAIZ / "mtoolbar" / "__init__.py").read_text(encoding="utf-8")).group(1)
+_numeros = tuple((list(map(int, VERSION.split("."))) + [0] * 4)[:4])
+
+# Datos que muestra Windows en Propiedades -> Detalles.
+FICHA = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_numeros, prodvers=_numeros),
+    kids=[
+        StringFileInfo([StringTable("0C0A04B0", [
+            StringStruct("FileDescription", "MToolBar"),
+            StringStruct("ProductName", "MToolBar"),
+            StringStruct("FileVersion", VERSION),
+            StringStruct("ProductVersion", VERSION),
+            StringStruct("OriginalFilename", "MToolBar.exe"),
+        ])]),
+        VarFileInfo([VarStruct("Translation", [0x0C0A, 1200])]),
+    ],
+)
 
 # Modulos de Python de Qt que la app importa de verdad.
 MODULOS_QT = {"QtCore", "QtGui", "QtWidgets", "QtSvg"}
@@ -45,10 +68,7 @@ PLUGINS_QT = {"platforms", "styles", "imageformats", "iconengines"}
 BASURA = (
     "opengl32sw.dll",        # OpenGL por software: 20 MB
     "d3dcompiler_47.dll",    # shaders de Direct3D, solo para Qt Quick
-    # OpenSSL que trae Qt (termina en "-x64.dll", solo lo usa QtNetwork).
-    # OJO: el de Python (libcrypto-3.dll y libssl-3.dll, sin "-x64") SI hace
-    # falta: lo usa el traductor para HTTPS. La autoprueba lo verifica.
-    "libcrypto-3-x64.dll", "libssl-3-x64.dll",
+    "libcrypto-3", "libssl-3",   # OpenSSL: la app no se conecta a internet
     "libegl", "libglesv2",   # ANGLE
     "qdirect2d.dll",         # plataforma alternativa: Qt usa qwindows.dll
 )
@@ -113,10 +133,10 @@ a = Analysis(  # noqa: F821
         "PySide6.QtPrintSupport", "PySide6.QtXml", "PySide6.QtConcurrent",
         "PySide6.QtDBus", "PySide6.QtLocation", "PySide6.QtHttpServer",
         # Librerias de Python que la app no usa.
-        # (ssl, http y email NO van aca: el traductor las necesita para HTTPS.)
         "numpy", "PIL", "tkinter", "unittest", "pydoc", "doctest",
         "xml", "xmlrpc", "sqlite3", "ftplib", "lib2to3",
         "pdb", "bdb", "multiprocessing", "asyncio",
+        "ssl", "_ssl", "_hashlib", "http", "email",
         "curses", "distutils", "setuptools", "pip",
     ],
     noarchive=False,
@@ -132,20 +152,22 @@ print(f"[MToolBar] recorte: {antes} archivos -> {len(a.binaries) + len(a.datas)}
 pyz = PYZ(a.pure)  # noqa: F821
 
 comunes = dict(
-    name="MToolBar",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,                # UPX comprime mas pero lo marcan los antivirus
     console=False,            # sin ventana negra
     disable_windowed_traceback=False,
+    version=FICHA,
     icon=str(RAIZ / "mtoolbar" / "recursos" / "iconos" / "app.ico"),
 )
 
-if UN_SOLO_ARCHIVO:
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],  # noqa: F821
-              runtime_tmpdir=None, **comunes)
-else:
-    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, **comunes)  # noqa: F821
-    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False,  # noqa: F821
-                   name="MToolBar")
+# 1) Carpeta para el instalador.
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True,  # noqa: F821
+          name="MToolBar", **comunes)
+coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False,  # noqa: F821
+               name="MToolBar")
+
+# 2) Un solo archivo portable.
+portable = EXE(pyz, a.scripts, a.binaries, a.datas, [],  # noqa: F821
+               name="MToolBar-Portable", runtime_tmpdir=None, **comunes)

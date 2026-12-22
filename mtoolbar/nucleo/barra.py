@@ -13,9 +13,11 @@ Se cierra con Esc o al hacer click afuera (cuando pierde el foco).
 
 from __future__ import annotations
 
+import ctypes
+
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QPainterPath, QPen, QShortcut
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QToolButton, QWidget
+from PySide6.QtGui import QColor, QCursor, QKeySequence, QPainter, QPainterPath, QPen, QShortcut
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QMenu, QToolButton, QWidget
 
 from .. import tema
 from . import pantalla as pant
@@ -80,6 +82,12 @@ class Barra(QWidget):
         # Esc cierra la barra.
         atajo_esc = QShortcut(QKeySequence(Qt.Key_Escape), self)
         atajo_esc.activated.connect(self.hide)
+
+        # Respaldo para cuando Windows no le da el foco a la barra (pasa si la
+        # abre otro programa, como el instalador): solo corre mientras se ve.
+        self._centinela = QTimer(self)
+        self._centinela.setInterval(40)
+        self._centinela.timeout.connect(self._vigilar_sin_foco)
 
     # ------------------------------------------------------------- construccion
     def _construir(self) -> None:
@@ -150,7 +158,6 @@ class Barra(QWidget):
             "centro": (centro_x, centro_y),
         }
         if tema.POSICION_BARRA == "mouse":
-            from PySide6.QtGui import QCursor
             p = QCursor.pos()
             x, y = p.x() - self.width() // 2, p.y() - self.height() // 2
         else:
@@ -170,6 +177,27 @@ class Barra(QWidget):
         self.raise_()
         self.activateWindow()
         self.setFocus()
+
+    def _vigilar_sin_foco(self) -> None:
+        """Sin foco no llegan Esc ni el click afuera: se consultan a Windows."""
+        # isActiveWindow() no sirve: Qt puede creer que tiene el foco sin tenerlo.
+        user32 = ctypes.windll.user32
+        if (user32.GetForegroundWindow() == int(self.winId())
+                or QApplication.activePopupWidget() is not None):
+            return
+        apretada = user32.GetAsyncKeyState
+        esc = apretada(0x1B) & 0x8000
+        click = (apretada(0x01) | apretada(0x02)) & 0x8000
+        if esc or (click and not self.geometry().contains(QCursor.pos())):
+            self.hide()
+
+    def showEvent(self, evento) -> None:  # noqa: N802, ANN001
+        super().showEvent(evento)
+        self._centinela.start()
+
+    def hideEvent(self, evento) -> None:  # noqa: N802, ANN001
+        self._centinela.stop()
+        super().hideEvent(evento)
 
     def event(self, evento) -> bool:  # noqa: ANN001
         # Al perder el foco (click afuera) la barra se oculta.
